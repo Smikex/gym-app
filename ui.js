@@ -135,17 +135,20 @@
     const x = (i) => P + (points.length === 1 ? (W - 2 * P) / 2 : i * (W - 2 * P) / (points.length - 1));
     const y = (v) => H - 22 - (v - min) / ((max - min) || 1) * (H - 44);
     let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img">';
-    svg += '<defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#007cf0"/><stop offset="1" stop-color="#7928ca"/></linearGradient></defs>';
+    svg += '<defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></linearGradient></defs>';
+    for (let g = 0; g < 3; g++) { const gy = 22 + g * (H - 44) / 2; svg += '<line x1="' + P + '" x2="' + (W - P) + '" y1="' + gy + '" y2="' + gy + '" style="stroke:var(--hair)" stroke-width="1"/>'; }
     if (mode === 'w') {
-      svg += '<polyline fill="none" stroke="url(#gg)" stroke-width="2.5" stroke-linejoin="round" points="' + vals.map((v, i) => x(i) + ',' + y(v)).join(' ') + '"/>';
-      vals.forEach((v, i) => { svg += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="3" fill="' + (i === vals.length - 1 ? '#0070f3' : 'currentColor') + '"/>'; });
+      const pts = vals.map((v, i) => x(i) + ',' + y(v));
+      svg += '<polygon style="fill:url(#gg)" points="' + x(0) + ',' + (H - 22) + ' ' + pts.join(' ') + ' ' + x(vals.length - 1) + ',' + (H - 22) + '"/>';
+      svg += '<polyline fill="none" style="stroke:var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts.join(' ') + '"/>';
+      vals.forEach((v, i) => { svg += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="' + (i === vals.length - 1 ? 4.5 : 3) + '" style="fill:' + (i === vals.length - 1 ? 'var(--acc)' : 'var(--el)') + ';stroke:var(--acc)" stroke-width="2"/>'; });
     } else {
       const bw = Math.max(4, (W - 2 * P) / points.length * 0.6);
-      vals.forEach((v, i) => { svg += '<rect x="' + (x(i) - bw / 2) + '" y="' + y(v) + '" width="' + bw + '" height="' + (H - 22 - y(v)) + '" rx="2" fill="' + (i === vals.length - 1 ? 'url(#gg)' : 'currentColor') + '" opacity="' + (i === vals.length - 1 ? 1 : 0.25) + '"/>'; });
+      vals.forEach((v, i) => { svg += '<rect x="' + (x(i) - bw / 2) + '" y="' + y(v) + '" width="' + bw + '" height="' + (H - 22 - y(v)) + '" rx="3" style="fill:var(--acc)" opacity="' + (i === vals.length - 1 ? 1 : 0.35) + '"/>'; });
     }
-    const lab = (i) => '<text x="' + x(i) + '" y="' + (H - 6) + '" font-size="10" text-anchor="middle" fill="currentColor" opacity=".55" font-family="monospace">' + dShort(points[i].d) + '</text>';
+    const lab = (i) => '<text x="' + x(i) + '" y="' + (H - 6) + '" font-size="10" text-anchor="middle" fill="currentColor" opacity=".55" >' + dShort(points[i].d) + '</text>';
     svg += lab(0); if (points.length > 1) svg += lab(points.length - 1);
-    svg += '<text x="' + x(vals.length - 1) + '" y="' + (y(vals[vals.length - 1]) - 8) + '" font-size="11" text-anchor="end" fill="currentColor" font-family="monospace">' + fmt(Math.round(vals[vals.length - 1] * 10) / 10) + '</text>';
+    svg += '<text x="' + x(vals.length - 1) + '" y="' + (y(vals[vals.length - 1]) - 8) + '" font-size="11" text-anchor="end" fill="currentColor" >' + fmt(Math.round(vals[vals.length - 1] * 10) / 10) + '</text>';
     return h('div', { class: 'chart', svg: svg + '</svg>' });
   }
   function viewProgress(rerender) {
@@ -169,7 +172,7 @@
               h('button', { class: progMode === 'w' ? 'on' : '', onclick: () => { progMode = 'w'; rerender(); } }, 'Вес'),
               h('button', { class: progMode === 'v' ? 'on' : '', onclick: () => { progMode = 'v'; rerender(); } }, 'Объём'))),
           chart(hs, progMode),
-          progKey === 'legpress' ? h('div', { class: 'sub', style: 'padding:4px 4px 8px' }, '// до 27.11 вес был со станиной, эти тренировки не показаны') : null)),
+          progKey === 'legpress' ? h('div', { class: 'sub', style: 'padding:4px 4px 8px' }, 'До 27.11 вес был со станиной, эти тренировки не показаны') : null)),
       h('div', { class: 'gap' }),
       h('div', { class: 'card list' }, hs.slice().reverse().map(x => h('div', { class: 'hist row' },
         h('span', { class: 'sub', style: 'width:52px' }, dShort(x.d)),
@@ -209,11 +212,11 @@
         h('button', { class: 'btn ghost sm', 'aria-label': 'Удалить', onclick: async () => { if (await ask('Удалить запись?')) { Store.del('c_' + c.id); rerender(); } } }, '✕'))) : h('div', { class: 'pad mut' }, 'Записей пока нет')),
       h('div', { class: 'gap' }),
       h('div', { class: 'card pad' }, h('div', { class: 'lbl', style: 'margin-bottom:6px' }, 'Пульсовые зоны · макс ≈179'),
-        zone('#8f8f8f', 'Z1 · 100–115', 'разминка, восстановление'),
-        zone('#0070f3', 'Z2 · 115–135', 'основа: вт и чт 35–45 мин'),
-        zone('#f5a623', 'Z3 · 135–150', 'темповая работа, редко'),
-        zone('#e5484d', 'Z4 · 155–165', 'интервалы с 5-й недели: 6×1 мин'),
-        h('div', { class: 'sub', style: 'margin-top:8px' }, '// разминка на PM5: 5 мин, 22–24 гр/мин, 2:35–2:45 на 500 м. Ориентир темп, не калории.')));
+        zone('#8e8e93', 'Z1 · 100–115', 'разминка, восстановление'),
+        zone('#34c759', 'Z2 · 115–135', 'основа: вт и чт 35–45 мин'),
+        zone('#ff9500', 'Z3 · 135–150', 'темповая работа, редко'),
+        zone('#ff3b30', 'Z4 · 155–165', 'интервалы с 5-й недели: 6×1 мин'),
+        h('div', { class: 'sub', style: 'margin-top:8px' }, 'Разминка на PM5: 5 мин, 22–24 гр/мин, 2:35–2:45 на 500 м. Ориентир темп, не калории.')));
   }
 
   // ---------- План ----------
@@ -247,7 +250,7 @@
         h('div', { class: 'grid2' },
           h('button', { class: 'btn ghost sm', style: 'width:100%', onclick: exportJson }, 'Экспорт JSON'),
           h('label', { class: 'btn ghost sm', style: 'width:100%' }, 'Импорт JSON', h('input', { type: 'file', accept: '.json,application/json', style: 'display:none', onchange: (e) => importJson(e.target.files[0], rerender) }))),
-        h('div', { class: 'sub', style: 'margin-top:8px' }, Store.cloud ? '// данные синхронизируются через облако Telegram' : '// только на этом устройстве')));
+        h('div', { class: 'sub', style: 'margin-top:8px' }, Store.cloud ? 'Данные синхронизируются через облако Telegram' : 'Только на этом устройстве')));
   }
 
   function exportJson() {

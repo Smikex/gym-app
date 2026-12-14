@@ -12,7 +12,7 @@
   function applyTheme() {
     const dark = tg && tg.colorScheme ? tg.colorScheme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.classList.toggle('dark', dark);
-    try { tg.setHeaderColor(dark ? '#0a0a0a' : '#fafafa'); tg.setBackgroundColor(dark ? '#0a0a0a' : '#fafafa'); tg.setBottomBarColor && tg.setBottomBarColor(dark ? '#111111' : '#ffffff'); } catch (e) {}
+    try { tg.setHeaderColor('secondary_bg_color'); tg.setBackgroundColor('secondary_bg_color'); tg.setBottomBarColor && tg.setBottomBarColor('section_bg_color'); } catch (e) {}
   }
 
   // ---------- Доступ: только Telegram и только владелец ----------
@@ -96,14 +96,14 @@
     const done = e.sets.filter(s => s[2]).length, all = e.sets.length, isOpen = openIdx === i && !e.skip;
     const ex = EX[e.k] || {}, step = ex.step_kg || 1;
     const head = h('button', { class: 'row', style: 'width:100%;text-align:left', 'aria-expanded': isOpen ? 'true' : 'false', onclick: () => { openIdx = isOpen ? -1 : i; render(); } },
-      h('span', { class: 'num' }, String(i + 1).padStart(2, '0')),
+      h('span', { class: 'num' }, done >= all && !e.skip ? '✓' : String(i + 1)),
       h('div', { class: 'grow' },
         h('div', { class: 'exname' + (e.skip ? ' skip' : done >= all ? ' done' : '') }, exName(e.k), e.k !== e.orig ? h('span', { class: 'tag', style: 'margin-left:6px' }, 'замена') : null),
         h('div', { class: 'sub' }, e.skip ? 'пропущено' : (e.sets[0][0] == null ? (e.prev == null && !(ex.bw) && ex.step_kg ? 'подбери вес' : 'без веса') : fmt(e.sets[0][0]) + ' кг') + ' · ' + all + '×' + e.sets[0][1] + (e.up ? ' ' : ''), e.up && !e.skip ? h('span', { class: 'up' }, '↑') : null)),
       h('span', { class: 'sub' }, done + '/' + all));
     const row = h('div', { class: 'ex' + (isOpen ? ' open' : '') }, head);
     if (!isOpen) return row;
-    row.append(h('div', { class: 'note' }, '// ' + e.why + (e.prev != null ? ' · было ' + fmt(e.prev) + ' кг ' + dShort(e.lastD) : '') + (ex.per ? ' · ' + ex.per : '') + (e.note ? ' · ' + e.note : '')));
+    row.append(h('div', { class: 'note' }, e.why + (e.prev != null ? ' · было ' + fmt(e.prev) + ' кг ' + dShort(e.lastD) : '') + (ex.per ? ' · ' + ex.per : '') + (e.note ? ' · ' + e.note : '')));
     e.sets.forEach((s, si) => {
       const bad = L.anomaly(s[0], e.prev);
       const stepper = (val, d, unit, onset, label) => h('div', { class: 'step' },
@@ -160,7 +160,7 @@
     const others = Object.keys(EX).filter(k => k !== e.k && !alts.includes(k));
     U.openSheet(el => {
       el.append(h('div', { class: 'h1', style: 'font-size:18px;margin-bottom:4px' }, 'Заменить на сегодня'),
-        h('div', { class: 'sub', style: 'margin-bottom:12px' }, '// ' + exName(e.k) + '. Прогрессия исходного упражнения не сбивается'));
+        h('div', { class: 'sub', style: 'margin-bottom:12px' }, exName(e.k) + '. Прогрессия исходного упражнения не сбивается'));
       const pick = (k) => {
         const all = U.sessions(), pe = PROG[c.p].exercises.find(x => x.key === e.orig) || { key: e.orig, sets: e.sets.length, reps: e.sets[0][1], rest_sec: e.rest };
         const ns = exState(pe, k, all, c.date);
@@ -192,12 +192,13 @@
     const last = L.live(all).pop();
     const card = (p) => {
       const prog = PROG[p];
-      return h('button', { class: 'card pad', style: 'display:block;width:100%;text-align:left;margin-bottom:8px' + (p === next ? ';border-color:var(--ink)' : ''), onclick: () => { saveCur(buildWorkout(p)); openIdx = 0; haptic('medium'); render(); } },
+      return h('button', { class: 'card start' + (p === next ? ' next' : ''), onclick: () => { saveCur(buildWorkout(p)); openIdx = 0; haptic('medium'); render(); } },
         h('div', { class: 'row' }, h('span', { class: 'exname grow', style: 'font-size:16px' }, prog.title), p === next ? h('span', { class: 'chip' }, 'следующая') : null),
-        h('div', { class: 'sub', style: 'margin-top:4px' }, prog.exercises.map(e => exName(e.key).split(' ').slice(0, 2).join(' ')).join(' · ')));
+        h('div', { class: 'sub' }, prog.exercises.map(e => exName(e.key).split(' ').slice(0, 2).join(' ')).join(' · ')),
+        p === next ? h('div', { class: 'btn go' }, 'Начать') : null);
     };
     return h('div', null,
-      h('div', { class: 'sub', style: 'margin:2px 2px 10px' }, '// ' + ph.short + (last ? ' · последняя: ' + progTitle(last.p) + ' ' + dShort(last.d) : '')),
+      h('div', { class: 'sub', style: 'margin:0 4px 12px' }, ph.short + (last ? ' · последняя: ' + progTitle(last.p) + ' ' + dShort(last.d) : '')),
       all.length ? null : h('div', { class: 'warn', style: 'margin-bottom:10px' }, 'История пустая. Импортируйте gym-export.json на вкладке «План», чтобы веса подставлялись по прошлым тренировкам.'),
       card(next), S.rotation.filter(p => p !== next).map(card));
   }
@@ -219,7 +220,7 @@
     const st = Store.status();
     const title = tab === 'today' ? (c ? progTitle(c.p) : 'Тренировка') : TABS.find(t => t[0] === tab)[1];
     const body = tab === 'today' ? viewToday() : tab === 'history' ? U.viewHistory(render) : tab === 'progress' ? U.viewProgress(render) : tab === 'cardio' ? U.viewCardio(render) : U.viewPlan(render);
-    app.append(h('div', { class: 'bar' }), h('div', { class: 'wrap' },
+    app.append(h('div', { class: 'wrap' },
       h('div', { class: 'top' }, h('div', { class: 'h1 grow' }, title),
         h('span', { class: 'sync ' + st, title: st, 'aria-label': 'Синхронизация: ' + st }),
         h('span', { class: 'sub' }, L.today().slice(8, 10) + '.' + L.today().slice(5, 7))),
@@ -232,6 +233,8 @@
 
   let pending = false;
   Store.on(() => { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; if (!document.querySelector('.sheet') && !(document.activeElement && document.activeElement.tagName === 'INPUT')) render(); }); } });
+  // История из gym-export.json: загружается один раз, облачные правки и удаления важнее
+  Store.seed((S.sessions || []).map(s => ['s_' + s.id, s]));
   closeStaleIfNeeded();
   render();
   Store.pull().then(() => { closeStaleIfNeeded(); render(); });
